@@ -1,20 +1,20 @@
 import * as restify from 'restify';
 import {
-    CloudAdapter,
-    ConfigurationBotFrameworkAuthentication,
-    ConfigurationBotFrameworkAuthenticationOptions,
+  CloudAdapter,
+  ConfigurationBotFrameworkAuthentication,
+  ConfigurationBotFrameworkAuthenticationOptions,
 } from 'botbuilder';
 import { PayPaTeamsBot } from './bot/activityHandler';
 import { MICROSOFT_APP_ID, MICROSOFT_APP_PASSWORD, PORT } from './config';
 
 // ─── Bot Framework Authentication ────────────────────
 const botFrameworkAuthentication = new ConfigurationBotFrameworkAuthentication(
-    {} as ConfigurationBotFrameworkAuthenticationOptions,
-    {
-        MicrosoftAppId: MICROSOFT_APP_ID,
-        MicrosoftAppPassword: MICROSOFT_APP_PASSWORD,
-        MicrosoftAppType: 'MultiTenant',
-    } as any
+  {} as ConfigurationBotFrameworkAuthenticationOptions,
+  {
+    MicrosoftAppId: MICROSOFT_APP_ID,
+    MicrosoftAppPassword: MICROSOFT_APP_PASSWORD,
+    MicrosoftAppType: 'MultiTenant',
+  } as any
 );
 
 // ─── Adapter ─────────────────────────────────────────
@@ -22,12 +22,12 @@ const adapter = new CloudAdapter(botFrameworkAuthentication);
 
 // Global error handler
 adapter.onTurnError = async (context, error) => {
-    console.error(`❌ [ADAPTER] Hata:`, error);
-    try {
-        await context.sendActivity('❌ Bir hata oluştu. Lütfen tekrar deneyin.');
-    } catch {
-        console.error('❌ [ADAPTER] Hata mesajı gönderilemedi');
-    }
+  console.error(`❌ [ADAPTER] Hata:`, error);
+  try {
+    await context.sendActivity('❌ Bir hata oluştu. Lütfen tekrar deneyin.');
+  } catch {
+    console.error('❌ [ADAPTER] Hata mesajı gönderilemedi');
+  }
 };
 
 // ─── Bot Instance ────────────────────────────────────
@@ -39,29 +39,53 @@ server.use(restify.plugins.bodyParser());
 
 // Webhook endpoint — Teams'in mesaj göndereceği adres
 server.post('/api/messages', async (req, res) => {
-    try {
-        await adapter.process(req, res, (context) => bot.run(context));
-    } catch (error: any) {
-        console.error('❌ [WEBHOOK] Mesaj işleme hatası:', error);
-        res.send(500, { error: error.message });
-    }
+  try {
+    await adapter.process(req, res, (context) => bot.run(context));
+  } catch (error: any) {
+    console.error('❌ [WEBHOOK] Mesaj işleme hatası:', error);
+    res.send(500, { error: error.message });
+  }
 });
 
 // Health check / ping
 server.get('/api/ping', (req, res, next) => {
-    res.send(200, {
-        ok: true,
-        message: 'Pong',
-        timestamp: new Date().toISOString(),
-        bot: 'PAYPA Teams Bot',
-    });
-    next();
+  res.send(200, {
+    ok: true,
+    message: 'Pong',
+    timestamp: new Date().toISOString(),
+    bot: 'PAYPA Teams Bot',
+  });
+  next();
+});
+
+// Risk cron — Vercel cron veya harici scheduler tarafından çağrılır
+server.get('/api/risk-cron', async (req, res, next) => {
+  try {
+    const { handleRiskCron } = await import('./api/cron');
+    const result = await handleRiskCron();
+    res.send(result.ok ? 200 : 500, result);
+  } catch (error: any) {
+    res.send(500, { ok: false, error: error.message });
+  }
+  next();
+});
+
+// Health check — detaylı hata istatistikleri
+server.get('/api/health', async (req, res, next) => {
+  try {
+    const { handleHealthCheck } = await import('./api/cron');
+    const result = await handleHealthCheck();
+    res.send(200, result);
+  } catch (error: any) {
+    res.send(500, { ok: false, error: error.message });
+  }
+  next();
 });
 
 // Status page
 server.get('/', (req, res, next) => {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(`<!DOCTYPE html>
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(`<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
@@ -119,18 +143,18 @@ server.get('/', (req, res, next) => {
   </div>
 </body>
 </html>`);
-    next();
+  next();
 });
 
 // ─── Start ───────────────────────────────────────────
 server.listen(PORT, () => {
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('🤖 PAYPA Teams Bot');
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log(`🔗 Listening: http://localhost:${PORT}`);
-    console.log(`📡 Webhook:   http://localhost:${PORT}/api/messages`);
-    console.log(`🏓 Health:    http://localhost:${PORT}/api/ping`);
-    console.log(`🔑 App ID:    ${MICROSOFT_APP_ID ? 'Configured ✅' : 'NOT SET ❌'}`);
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('✅ Bot çalışıyor!');
+  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  console.log('🤖 PAYPA Teams Bot');
+  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  console.log(`🔗 Listening: http://localhost:${PORT}`);
+  console.log(`📡 Webhook:   http://localhost:${PORT}/api/messages`);
+  console.log(`🏓 Health:    http://localhost:${PORT}/api/ping`);
+  console.log(`🔑 App ID:    ${MICROSOFT_APP_ID ? 'Configured ✅' : 'NOT SET ❌'}`);
+  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  console.log('✅ Bot çalışıyor!');
 });

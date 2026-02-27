@@ -4,6 +4,11 @@ import {
     MessageFactory,
 } from 'botbuilder';
 import { handleStart, handleId, handleKurulum } from './commands';
+import { handleKasa, handleSite, handleDepartman } from './commands/kasa';
+import { handleUygunluk, handleBloke } from './commands/uygunluk-bloke';
+import { handleGunsonu } from './commands/gunsonu';
+import { handlePartner, handleProvider } from './commands/legacy';
+import { handleAnlik } from './commands/anlik';
 import { createStatusCard } from '../cards/cardBuilder';
 
 /**
@@ -60,19 +65,6 @@ export class PayPaTeamsBot extends TeamsActivityHandler {
             await next();
         });
 
-        // ─── Hata yakalama ────────────────────────────────
-        this.onTurnError = async (context: TurnContext, error: Error) => {
-            console.error(`❌ [ERROR] Hata:`, error);
-            try {
-                await context.sendActivity({
-                    attachments: [
-                        createStatusCard('error', 'Bot Hatası', `Bir hata oluştu: ${error.message}`)
-                    ]
-                });
-            } catch (sendError) {
-                console.error('❌ [ERROR] Hata mesajı gönderilemedi:', sendError);
-            }
-        };
     }
 
     /**
@@ -80,17 +72,14 @@ export class PayPaTeamsBot extends TeamsActivityHandler {
      * Teams'te mesajlar genelde "<at>BotName</at> komut" formatında gelir.
      */
     private removeMention(context: TurnContext, text: string): string {
-        // Activity'deki entities'den mention'ı bul
         const mentions = context.activity.entities?.filter(e => e.type === 'mention') || [];
         let cleanText = text;
         for (const mention of mentions) {
             if (mention.mentioned?.id === context.activity.recipient?.id) {
-                // Bot'un mention'ını kaldır
                 const mentionText = mention.text || '';
                 cleanText = cleanText.replace(mentionText, '').trim();
             }
         }
-        // HTML tag'lerini de temizle (<at>...</at>)
         cleanText = cleanText.replace(/<at[^>]*>.*?<\/at>/gi, '').trim();
         return cleanText;
     }
@@ -101,11 +90,8 @@ export class PayPaTeamsBot extends TeamsActivityHandler {
      */
     private parseCommand(text: string): { command: string | null; args: string } {
         if (!text) return { command: null, args: '' };
-
-        // "/" ile başlıyorsa veya düz komut
         const match = text.match(/^\/?(\w+)\s*(.*)/s);
         if (!match) return { command: null, args: '' };
-
         return {
             command: match[1].toLowerCase(),
             args: match[2]?.trim() || '',
@@ -133,44 +119,46 @@ export class PayPaTeamsBot extends TeamsActivityHandler {
                 await handleKurulum(context, args);
                 break;
 
-            // ─── Faz 3'te eklenecek komutlar ─────────────────
+            // ─── Kasa komutları ──────────────────────────────
             case 'kasa':
-                await context.sendActivity('🚧 `/kasa` komutu yakında aktif olacak.');
+                await handleKasa(context);
                 break;
 
             case 'site':
             case 'siteler':
-                await context.sendActivity('🚧 `/site` komutu yakında aktif olacak.');
+                await handleSite(context);
                 break;
 
             case 'departman':
             case 'departmanlar':
-                await context.sendActivity('🚧 `/departman` komutu yakında aktif olacak.');
+                await handleDepartman(context);
                 break;
 
             case 'anlik':
-                await context.sendActivity('🚧 `/anlik` komutu yakında aktif olacak.');
+            case 'risk':
+                await handleAnlik(context);
                 break;
 
-            // ─── Faz 4'te eklenecek komutlar ─────────────────
+            // ─── Uygunluk / Bloke (Faz 4) ───────────────────
             case 'uygunluk':
-                await context.sendActivity('🚧 `/uygunluk` komutu yakında aktif olacak.');
+                await handleUygunluk(context, args);
                 break;
 
             case 'bloke':
-                await context.sendActivity('🚧 `/bloke` komutu yakında aktif olacak.');
+                await handleBloke(context, args);
                 break;
 
             case 'gunsonu':
-                await context.sendActivity('🚧 `/gunsonu` komutu yakında aktif olacak.');
+            case 'gunsonular':
+                await handleGunsonu(context, args);
                 break;
 
             case 'partner':
-                await context.sendActivity('🚧 `/partner` komutu yakında aktif olacak.');
+                await handlePartner(context);
                 break;
 
             case 'provider':
-                await context.sendActivity('🚧 `/provider` komutu yakında aktif olacak.');
+                await handleProvider(context);
                 break;
 
             case 'yardim':

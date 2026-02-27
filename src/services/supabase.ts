@@ -27,6 +27,8 @@ export interface TeamsChannel {
     name?: string;
     site_id?: string;
     department_id?: string;
+    last_uygunluk_value?: string;
+    last_bloke_value?: string;
     created_at?: string;
     updated_at?: string;
 }

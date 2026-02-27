@@ -1,80 +1,76 @@
 # PAYPA Teams Bot
 
-Microsoft Teams platformu için finansal raporlama ve kasa yönetimi botu. Mevcut PayPa Telegram Bot'un Teams karşılığıdır.
+Microsoft Teams versiyonu — PayPa finansal raporlama botu.
 
-## Kurulum
+## Durum
 
-### 1. Bağımlılıklar
+| Faz | İçerik | Durum |
+|-----|--------|-------|
+| 1 | Altyapı + /start /id /kurulum | ✅ |
+| 2 | API servisleri + formatters | ✅ |
+| 3 | /kasa /site /departman | ✅ |
+| 4 | /uygunluk /bloke /gunsonu /partner /provider | ✅ |
+| 5 | Risk poller + /anlik + cron + error tracker | ✅ |
+| 6 | Azure Bot + Teams Manifest + Deploy | 🚧 |
+
+## Hızlı Başlangıç
+
 ```bash
-cd paypa-teams-bot
+# Bağımlılıkları yükle
 npm install
-```
 
-### 2. Azure Bot Registration
-1. [Azure Portal](https://portal.azure.com) → Bot Channels Registration oluşturun
-2. **App ID** ve **Password** alın
-3. Bot Channel → **Microsoft Teams** ekleyin
-
-### 3. Ortam Değişkenleri
-`.env.example` dosyasını `.env` olarak kopyalayın ve değerleri doldurun:
-```bash
+# .env dosyasını düzenle
 cp .env.example .env
+
+# Geliştirme sunucusu
+npx ts-node src/index.ts
 ```
 
-Gerekli değişkenler:
-- `MICROSOFT_APP_ID` — Azure Bot Registration App ID
-- `MICROSOFT_APP_PASSWORD` — Azure Bot Registration Password
-- `SUPABASE_URL` — Supabase proje URL'i
-- `SUPABASE_ANON_KEY` — Supabase anon key
+Bot `http://localhost:3978` adresinde çalışır.
 
-### 4. Veritabanı
-`supabase_migrations/001_create_teams_channels.sql` migration'ını Supabase'de çalıştırın.
+## API Endpoints
 
-### 5. Başlat
-```bash
-npm run dev
-```
-Bot `http://localhost:3978` adresinde çalışacaktır.
-
-### 6. Test (Bot Framework Emulator)
-1. [Bot Framework Emulator](https://github.com/Microsoft/BotFramework-Emulator) indirin
-2. Endpoint: `http://localhost:3978/api/messages`
-3. App ID ve Password boş bırakılabilir (lokal test için)
+| Endpoint | Method | Açıklama |
+|----------|--------|----------|
+| `/api/messages` | POST | Teams webhook |
+| `/api/ping` | GET | Basit health check |
+| `/api/health` | GET | Detaylı hata istatistikleri |
+| `/api/risk-cron` | GET | Risk poller tick |
 
 ## Komutlar
 
-| Komut | Açıklama | Durum |
-|-------|----------|-------|
-| `/start` | Hoş geldin + komut listesi | ✅ Aktif |
-| `/id` | Kanal ve kullanıcı bilgisi | ✅ Aktif |
-| `/kurulum [TIP]` | Kanalı DB'ye kaydet | ✅ Aktif |
-| `/kasa` | Kasa raporu | 🚧 Yakında |
-| `/site` | Tüm site kasaları | 🚧 Yakında |
-| `/departman` | Tüm departman kasaları | 🚧 Yakında |
-| `/anlik` | Anlık kasa | 🚧 Yakında |
-| `/uygunluk` | Uygunluk değeri | 🚧 Yakında |
-| `/bloke` | Bloke değeri | 🚧 Yakında |
-| `/gunsonu` | Gün sonu mütabakatı | 🚧 Yakında |
+| Komut | Açıklama |
+|-------|----------|
+| `/start` | Komut listesi |
+| `/id` | Kanal/kullanıcı ID |
+| `/kurulum [TIP]` | Kanal tipi kaydet (SITE/DEPARTMAN/DEVIR_KASA/GUN_SONU) |
+| `/kasa` | Detaylı kasa raporu |
+| `/site` | Tüm site bakiyeleri |
+| `/departman` | Tüm departman bakiyeleri |
+| `/uygunluk 80k+70k` | Uygunluk bildirimi |
+| `/bloke 20k+30k` | Bloke bildirimi |
+| `/gunsonu SITE` | Gün sonu mütabakat |
+| `/partner` | Legacy partner kasaları |
+| `/provider` | Legacy sağlayıcı kasaları |
+| `/anlik` | Anlık risk durumu |
 
-## Mimari
+## Ortam Değişkenleri
 
-```
-src/
-├── index.ts              # Entry point (restify server)
-├── config.ts             # Artisan config
-├── config-legacy.ts      # Legacy config
-├── bot/
-│   ├── activityHandler.ts # TeamsActivityHandler (komut router)
-│   ├── commands/
-│   │   └── index.ts       # Komut handler'ları
-│   └── middleware/
-│       ├── auth.ts         # Admin + rate limit
-│       └── channelGuard.ts # Kanal tipi kontrolü
-├── cards/
-│   └── cardBuilder.ts     # Adaptive Card oluşturucular
-└── services/
-    └── supabase.ts        # DB operasyonları
+```bash
+MICROSOFT_APP_ID=       # Azure Bot Registration
+MICROSOFT_APP_PASSWORD= # Azure Bot Password
+SUPABASE_URL=           # Supabase URL
+SUPABASE_ANON_KEY=      # Supabase anon key
+API_BASE_URL=           # Artisan API
+BACKEND_BASE_URL=       # Backend base
+LEGACY_API_BASE=        # Legacy API
+ADMIN_IDS=              # Admin user IDs (virgülle ayrılmış)
+PORT=3978               # HTTP port
 ```
 
-## İlişkili Proje
-- [paypa-paypa-bot](../README.md) — Telegram versiyonu
+## Deploy
+
+1. **Supabase:** `supabase_migrations/001_create_teams_channels.sql` çalıştır
+2. **Azure:** Bot Services → Create → App ID/Password al
+3. **Vercel:** `vercel --prod` ile deploy et, env değişkenlerini ekle
+4. **Teams:** App Manifest yükle, botu takıma ekle

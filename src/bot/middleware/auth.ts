@@ -1,4 +1,4 @@
-import { ADMIN_IDS } from '../config';
+import { ADMIN_IDS } from '../../config';
 
 /**
  * Kullanıcının admin olup olmadığını kontrol eder.
